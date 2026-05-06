@@ -1,6 +1,10 @@
-experiment_name: mrl_mobilenetv3_large_128_eval
+experiment_name: remote_mrl_eye3_convnext_tiny_128_eval
 output_dir: outputs
 seed: 42
+class_names:
+  - closed
+  - open
+  - irrelevant
 
 data:
   image_size: 128
@@ -15,7 +19,7 @@ data:
         awake: 1
 
 model:
-  name: mobilenetv3_large_100
+  name: convnext_tiny
   pretrained: false
 
 train:

@@ -1,4 +1,4 @@
-experiment_name: oceye_mobilenetv3_large_128_eval
+experiment_name: eye3_foodseg_convnext_tiny_128_finetune
 output_dir: outputs
 seed: 42
 
@@ -9,20 +9,21 @@ data:
   num_workers: 8
   pin_memory: true
   datasets:
-    - root: /home/featurize/data
+    - root: /home/featurize/data/eye3_foodseg
       class_map:
         closed: 0
         open: 1
+        irrelevant: 2
 
 model:
-  name: mobilenetv3_large_100
-  pretrained: false
+  name: convnext_tiny
+  pretrained: true
 
 train:
   device: cuda
-  epochs: 1
+  epochs: 5
   lr: 0.00005
   weight_decay: 0.05
-  warmup_epochs: 0
+  warmup_epochs: 2
   amp: true
   class_weight: false

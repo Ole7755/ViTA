@@ -2,32 +2,24 @@
 set -euo pipefail
 
 PYTHON_BIN="${PYTHON_BIN:-python}"
-NAME="mrl_mobilenetv3_large_128_finetune"
-TRAIN_CFG="configs/mrl_mobilenetv3_large_128.yaml"
-OCEYE_CFG="configs/oceye_mobilenetv3_large_128_eval.yaml"
+NAME="eye3_foodseg_convnext_tiny_128_finetune"
+CONFIG="configs/eye3_foodseg_convnext_tiny_128.yaml"
 OUT_DIR="outputs/${NAME}"
 CKPT="${OUT_DIR}/best.pt"
 
 echo "==> train ${NAME}"
-"${PYTHON_BIN}" -m vita.train --config "${TRAIN_CFG}"
+"${PYTHON_BIN}" -m vita.train --config "${CONFIG}"
 
-echo "==> eval MRL test ${NAME}"
+echo "==> eval test ${NAME}"
 "${PYTHON_BIN}" -m vita.eval \
-  --config "${TRAIN_CFG}" \
+  --config "${CONFIG}" \
   --checkpoint "${CKPT}" \
   --split test \
-  --output "${OUT_DIR}/mrl_test_metrics.json"
-
-echo "==> eval OCE test ${NAME}"
-"${PYTHON_BIN}" -m vita.eval \
-  --config "${OCEYE_CFG}" \
-  --checkpoint "${CKPT}" \
-  --split test \
-  --output "${OUT_DIR}/oceye_test_metrics.json"
+  --output "${OUT_DIR}/test_metrics.json"
 
 echo "==> benchmark GPU ${NAME}"
 "${PYTHON_BIN}" -m vita.benchmark \
-  --config "${TRAIN_CFG}" \
+  --config "${CONFIG}" \
   --checkpoint "${CKPT}" \
   --device cuda \
   --batch-size 1 \
@@ -37,7 +29,7 @@ echo "==> benchmark GPU ${NAME}"
 
 echo "==> benchmark CPU ${NAME}"
 "${PYTHON_BIN}" -m vita.benchmark \
-  --config "${TRAIN_CFG}" \
+  --config "${CONFIG}" \
   --checkpoint "${CKPT}" \
   --device cpu \
   --batch-size 1 \
