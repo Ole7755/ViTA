@@ -15,7 +15,10 @@ ViTA 是一个用于眼部状态识别的三分类训练项目。模型输入眼
 ```text
 .
 ├── configs/
-│   └── eye3_mixed_unknown_convnext_tiny_64_aug.yaml
+│   ├── eye3_mixed_unknown_convnext_tiny_64_aug.yaml       # 默认 128x128 配置（文件名沿用）
+│   ├── eye3_mixed_unknown_convnextv2_tiny_128.yaml
+│   ├── eye3_mixed_unknown_swin_tiny_128.yaml
+│   └── eye3_mixed_unknown_swinv2_tiny_window16_128.yaml
 ├── vita/
 │   ├── benchmark.py      # 随机输入吞吐量测试，输出 FPS
 │   ├── data.py           # ImageFolder-style 数据集读取与预处理
@@ -28,55 +31,19 @@ ViTA 是一个用于眼部状态识别的三分类训练项目。模型输入眼
 └── README.md
 ```
 
-## 数据集
+## 数据与权重
 
-项目任务来自眼部开闭状态识别，并额外加入 `irrelevant` 作为第三类，用于降低模型在非眼部输入上的误判。
+数据集和模型权重统一收录在同一个百度网盘分享中：
 
-### 原始数据来源
 
-| Dataset | Size | Train | Validation | Test |
-| :- | :-: | :- | :- | :- |
-| MRL Eye Dataset | 345M | Awake 25,770 / Sleepy 25,167 | Awake 8,591 / Sleepy 8,389 | Awake 8,591 / Sleepy 8,390 |
-| open-closed-eyes-dataset | 1.5G | 139,804 images | 27,960 images | 6,990 images |
-| COCO images | - | 用作 `irrelevant` 类的非眼部图像来源 | - | - |
+链接：[https://pan.baidu.com/s/19-YUw16QmxQQLUXYEQf8rg](https://pan.baidu.com/s/19-YUw16QmxQQLUXYEQf8rg)
 
-当前默认训练使用已整合的三分类 ImageFolder 数据集，并额外加入 badcase 数据集；
-`dataset4` 只作为真实场景测试集，不参与训练。
-服务器路径分别为 `/home/featurize/data/blink_dataset`、
-`/home/featurize/data/badcase/case1_dataset` 和
-`/home/featurize/data/badcase/case2_dataset`。badcase 只包含 `closed` 和 `open`，
-会沿用标签 0 和 1；训练、验证和测试三个 split 都会被合并读取。
-本地 badcase 原始目录对应为 `/Volumes/Elements/datasets/blink_data/badcase`，
-上传到服务器后应保持 `case1_dataset`、`case2_dataset` 两级目录结构。
+提取码：`4tdg`
 
-### 数据下载
 
-| Dataset | 说明 | 网盘链接 | 提取码 |
-| :- | :- | :- | :-: |
-| MRL Eye Dataset | 原始眼部开闭数据集 | [百度网盘](https://pan.baidu.com/s/1zk2x7KSyjpp6rdsc6tgkuA?pwd=bppr) | `bppr` |
-| open-closed-eyes-dataset | 原始眼部开闭数据集 | [百度网盘](https://pan.baidu.com/s/1zk2x7KSyjpp6rdsc6tgkuA?pwd=bppr) | `bppr` |
-| eye3_mixed_unknown | 已整理好的三分类数据集，包含 `closed`、`open`、`irrelevant` | [百度网盘](https://pan.baidu.com/s/1zk2x7KSyjpp6rdsc6tgkuA?pwd=bppr) | `bppr` |
-| eye_dataset_split | 新增三分类数据集，包含 `train`、`val`、`test` | [百度网盘](https://pan.baidu.com/s/1zMV_ZkbRtlSlaW7MWiyx9w) | `pspi` |
+该分享同时包含项目所需的数据集和 ONNX 模型权重。
 
-### 数据统计
-
-`eye3_mixed_unknown`：
-
-| Split | `closed` | `open` | `irrelevant` |
-| :-: | :-: | :-: | :-: |
-| train | 7486 | 7486 | 7486 |
-| val | 1747 | 1747 | 1747 |
-| test | 2885 | 2885 | 2885 |
-
-`eye_dataset_split`：
-
-| Split | `closed` | `open` | `irrelevant` |
-| :-: | :-: | :-: | :-: |
-| train | 18743 | 17891 | 14681 |
-| val | 3244 | 3186 | 2183 |
-| test | 5627 | 5717 | 4396 |
-
-### 目录格式
+### 训练数据目录格式
 
 训练脚本读取 ImageFolder 风格的数据目录。每个训练数据集根目录下需要包含 `train`、`val`、`test` 三个 split，每个 split 下包含类别目录：
 
@@ -98,7 +65,7 @@ ViTA 是一个用于眼部状态识别的三分类训练项目。模型输入眼
     └── irrelevant/
 ```
 
-如果使用 MRL 的原始类名，可以在配置中将 `sleepy` 映射为 `closed`，将 `awake` 映射为 `open`。评测脚本还支持将 `close` 目录名映射为 `closed`。
+训练配置中的 `data.datasets[*].root` 应指向对应的数据集根目录。
 
 ## 环境准备
 
@@ -155,17 +122,14 @@ onnxruntime
 
 训练集使用随机增强，验证集和测试集只做确定性预处理。
 
-通用训练预处理流程：
+默认配置的训练预处理流程：
 
 ```text
 Resize((128, 128))
--> RandomRotation(±110°, p=0.5)
+-> RandomRotation(±15°, p=0.5)
 -> RandomHorizontalFlip(p=0.5)
--> optional Gaussian blur
--> optional JPEG compression
 -> class-specific color augmentation
 -> ToTensor()
--> optional RandomErasing
 -> ImageNet mean/std normalize
 ```
 
@@ -173,9 +137,12 @@ Resize((128, 128))
 
 | Class | 策略 |
 | :- | :- |
-| `closed` | 较强增强：蓝紫偏色、随机灰度、低对比度/亮度/饱和度扰动、随机 patch 遮挡 |
-| `open` | 弱化增强：降低蓝紫偏色、灰度、低对比度和随机 patch 遮挡概率 |
+| `closed` | 蓝紫偏色、随机灰度、低对比度/亮度/饱和度扰动 |
+| `open` | 蓝紫偏色、随机灰度、低对比度/亮度/饱和度扰动 |
 | `irrelevant` | 只使用全局旋转和水平翻转，不使用眼部类别增强 |
+
+默认配置当前关闭 Gaussian blur、JPEG compression 和 Random Erasing；如需更强增强，
+可直接在 YAML 中调整对应概率。
 
 Val/Test 预处理流程：
 
@@ -198,32 +165,32 @@ experiment_name: eye3_mixed_plus_eye_dataset_plus_badcase_convnext_tiny_128_drop
 
 data:
   image_size: 128
-  batch_size: 128
+  batch_size: 256
   eval_batch_size: 256
   train_augment:
-    rotation_degrees: 110
+    rotation_degrees: 15
     rotation_p: 0.50
-    gaussian_blur_p: 0.35
+    gaussian_blur_p: 0
     gaussian_blur_kernel_size: 7
     gaussian_blur_sigma: [0.1, 2.0]
-    jpeg_compression_p: 0.35
+    jpeg_compression_p: 0
     jpeg_quality: [25, 85]
-    random_erasing_p: 0.20
+    random_erasing_p: 0
     random_erasing_scale: [0.02, 0.12]
   datasets:
     - name: blink_dataset
-      root: /home/featurize/data/blink_dataset
+      root: /path/to/blink_dataset
       class_map:
         closed: 0
         open: 1
         irrelevant: 2
     - name: badcase_case1
-      root: /home/featurize/data/badcase/case1_dataset
+      root: /path/to/badcase/case1_dataset
       class_map:
         closed: 0
         open: 1
     - name: badcase_case2
-      root: /home/featurize/data/badcase/case2_dataset
+      root: /path/to/badcase/case2_dataset
       class_map:
         closed: 0
         open: 1
@@ -232,9 +199,10 @@ model:
   name: convnext_tiny
   pretrained: true
   kwargs:
-    drop_path_rate: 0.1
+    drop_path_rate: 0.01
 
 train:
+  device: cuda
   epochs: 40
   warmup_epochs: 4
   lr: 0.00005
@@ -247,8 +215,7 @@ train:
   early_stopping_min_delta: 0.0005
 ```
 
-默认配置已指向新 Linux 服务器上的整合数据集。迁移到其他机器时，通常只需要修改
-`data.datasets[*].root`。
+迁移到其他机器时，通常只需要修改 `data.datasets[*].root`。
 
 ## 训练
 
@@ -294,16 +261,7 @@ outputs/<experiment_name>/
 └── best_dataset_metrics.json  # best.pt 在各数据集 train/val/test 上的最终指标
 ```
 
-当 `train.report_dataset_metrics` 为 `true` 时，训练日志会额外输出
-`blink_dataset`、`badcase_case1` 和 `badcase_case2` 各自的 train/val 指标。
-这些指标使用不带随机增强的确定性预处理；它们只读取训练配置中的数据集，
-不会读取独立的 `dataset4` 测试目录。
 
-当 `train.save_best_dataset_metrics` 为 `true` 时，训练结束会重新加载
-`best.pt`，在 `blink_dataset`、`badcase_case1` 和 `badcase_case2` 的
-`train`、`val`、`test` split 上做确定性评估。结果会同时写入
-`best.pt` 的 `metrics.dataset_metrics` 和 `best_dataset_metrics.json`；
-`dataset4` 不参与这一步。
 
 如果 early stopping 被触发，训练会提前结束，但 `best.pt` 仍然保存验证指标最优的 checkpoint。
 
@@ -348,14 +306,7 @@ python3 -m vita.eval \
 
 ### ONNXRuntime 评测
 
-新服务器上的默认独立测试集为 `/home/featurize/data/test`，其中包含
-`cam0`、`cam1`、`dataset4`、`img` 四个子集。可使用专用脚本自动逐个评测并汇总：
-
-```bash
-python3 scripts/eval_dataset4.py
-```
-
-也可以使用通用评测入口并显式指定该目录：
+使用通用评测入口并显式指定目录：
 
 ```bash
 python3 -m vita.eval \
@@ -368,7 +319,7 @@ python3 -m vita.eval \
   --output outputs/onnx_eval_metrics.json
 ```
 
-`--data-root` 支持两种 ImageFolder 风格目录。
+`vita.eval` 的 `--data-root` 支持两种 ImageFolder 风格目录。
 
 单个数据集：
 
@@ -435,13 +386,6 @@ metadata JSON 示例：
 1 -> open
 2 -> irrelevant
 ```
-
-## 权重下载
-
-| 权重 | 说明 | 网盘链接 | 提取码 |
-| :- | :- | :- | :-: |
-| PyTorch checkpoint | `.pt` 格式模型权重，可用于继续微调或 PyTorch 评测 | [百度网盘](https://pan.baidu.com/s/1hVKfuQNuDsXgJvhQnpANqQ?pwd=8b86) | `8b86` |
-| ONNX model | `.onnx` 格式模型权重，可用于 ONNXRuntime 部署 | [百度网盘](https://pan.baidu.com/s/1hLTIT_l0Is_KvmFaLL3hVA?pwd=btza) | `btza` |
 
 ## 测试 FPS
 
