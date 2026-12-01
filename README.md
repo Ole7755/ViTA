@@ -417,3 +417,7 @@ python3 -m vita.benchmark \
   --threads 16 \
   --output outputs/eye3_mixed_plus_eye_dataset_plus_badcase_convnext_tiny_128_drop_path_01/benchmark_cpu.json
 ```
+
+## 致谢
+
+感谢 [@Yangquan-is](https://github.com/Yangquan-is) 为 ViTA 项目做出的贡献！
